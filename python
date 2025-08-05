@@ -1,0 +1,39 @@
+python
+
+import sys
+import os
+import openai
+
+openai.api_key = os.getenv("OPENAI_API_KEY")
+
+def read_file_content(file_path):
+    try:
+        if os.path.isdir(file_path):
+            contents = []
+            for root, dirs, files in os.walk(file_path):
+                for f in files:
+                    full_path = os.path.join(root, f)
+                    if f.endswith((".txt", ".md", ".csv", ".py", ".js")):
+                        with open(full_path, "r", errors="ignore") as file:
+                            contents.append(file.read())
+            return "\n".join(contents)[:4000]
+        else:
+            with open(file_path, "r", errors="ignore") as file:
+                return file.read()[:4000]
+    except:
+        return "File too binary or unreadable"
+
+def generate_metadata(content):
+    prompt = f"Analyze this content:\n\n{content}\n\nReturn:\n- Description\n- Tags\n- Summary"
+    response = openai.ChatCompletion.create(
+        model="gpt-3.5-turbo",
+        messages=[{"role": "user", "content": prompt}],
+        temperature=0.7,
+    )
+    return response.choices[0].message.content
+
+if __name__ == "__main__":
+    path = sys.argv[1]
+    content = read_file_content(path)
+    metadata = generate_metadata(content)
+    print(metadata)
